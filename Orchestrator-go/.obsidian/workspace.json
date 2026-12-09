@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "1.9.1 Distributed computing.md",
+                "file": "2.6 Taking our skeletons for a spin.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "1.9.1 Distributed computing"
+              "title": "2.6 Taking our skeletons for a spin"
             }
           }
         ]
@@ -190,8 +190,14 @@
   },
   "active": "204ed2e950caa469",
   "lastOpenFiles": [
-    "1.6 Meet Cube.md",
+    "2.5 Other skeletons.md",
+    "2.6 Taking our skeletons for a spin.md",
+    "2.4 The scheduler skeleton.md",
+    "2.3 The manager skeleton.md",
+    "2.2 The worker skeleton.md",
+    "2.1 The task skeleton.md",
     "1.9.1 Distributed computing.md",
+    "1.6 Meet Cube.md",
     "1.5 The components of anorchestration system.md",
     "1 What is orchestrator?.md"
   ]
