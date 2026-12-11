@@ -2,8 +2,8 @@ package task
 
 import (
 	"context"
+	"fmt"
 	"io"
-	"log"
 	"math"
 	"os"
 	"time"
@@ -12,6 +12,8 @@ import (
 	"github.com/docker/go-sdk/client"
 	"github.com/moby/moby/api/pkg/stdcopy"
 	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/network"
+	dockerclient "github.com/moby/moby/client"
 
 	"github.com/google/uuid"
 )
@@ -52,7 +54,8 @@ type Config struct {
 	AttachStdin   bool
 	AttachStdout  bool
 	AttachStderr  bool
-	ExposedPorts  nat.PortSet
+	ExposedPorts  network.PortSet
+	PortBindings  network.PortMap
 	Cmd           []string
 	Image         string
 	Cpu           float64
@@ -63,7 +66,7 @@ type Config struct {
 }
 
 type Docker struct {
-	*client.ClientOption,
+	Client client.SDKClient
 	Config Config
 }
 
@@ -74,102 +77,156 @@ type DockerResult struct {
 	Result      string
 }
 
-func (d *Docker) Run() DockerResult {
-	ctx := context.Background()
-	
-	reader, err := d.Client.Pull(
-		ctx, d.Config.Image, types.ImagePullOptions{},
+func (d *Docker) Run(ctx context.Context) DockerResult {
+	if d.Client == nil {
+		return DockerResult{Error: fmt.Errorf("docker client is nil")}
+	}
+
+	if d.Config.Image == "" {
+		return DockerResult{Error: fmt.Errorf("docker image is required")}
+	}
+
+	// Pull image.
+	reader, err := d.Client.ImagePull(
+		ctx,
+		d.Config.Image,
+		dockerclient.ImagePullOptions{},
 	)
 	if err != nil {
-		log.Printf("Error pulling image %s: %v\n", d.Config.Image, err)
-		return DockerResult{Error: err}
-	}
-	io.Copy(os.Stdout, reader)
-
-	rp := container.RestartPolicy{
-		Name: d.Config.RestartPolicy,
+		return DockerResult{Error: fmt.Errorf("pull image %s: %w", d.Config.Image, err)}
 	}
 
-	r := container.Resources{
-		Memory:   d.Config.Memory,
-		NanoCPUs: int64(d.Config.Cpu * math.Pow(10, 9)),
+	if _, err := io.Copy(os.Stdout, reader); err != nil {
+		reader.Close()
+		return DockerResult{Error: fmt.Errorf("read image pull response: %w", err)}
+	}
+	if err := reader.Close(); err != nil {
+		return DockerResult{Error: fmt.Errorf("close image pull response: %w", err)}
 	}
 
-	cc := container.Config{
+	// Container configuration.
+	cc := &container.Config{
 		Image:        d.Config.Image,
-		Tty:          false,
+		Cmd:          d.Config.Cmd,
 		Env:          d.Config.Env,
+		Tty:          false,
+		AttachStdin:  d.Config.AttachStdin,
+		AttachStdout: d.Config.AttachStdout,
+		AttachStderr: d.Config.AttachStderr,
 		ExposedPorts: d.Config.ExposedPorts,
 	}
 
-	hc := container.HostConfig{
-		RestartPolicy:   rp,
-		Resources:       r,
-		PublishAllPorts: true,
+	// Host configuration.
+	hc := &container.HostConfig{
+		Resources: container.Resources{
+			Memory:   d.Config.Memory,
+			NanoCPUs: int64(math.Round(d.Config.Cpu * 1e9)),
+		},
+		RestartPolicy: container.RestartPolicy{
+			Name: container.RestartPolicyMode(d.Config.RestartPolicy),
+		},
+		PortBindings:    d.Config.PortBindings,
+		PublishAllPorts: len(d.Config.PortBindings) == 0,
 	}
 
-	resp, err := d.Client.ContainerCreate(ctx, &cc, &hc, nil, nil, d.Config.Name)
+	// Create container.
+	created, err := d.Client.ContainerCreate(ctx, dockerclient.ContainerCreateOptions{
+		Config:     cc,
+		HostConfig: hc,
+		Name:       d.Config.Name,
+	})
 	if err != nil {
-		log.Printf("Error creating container using image %s: %v\n", d.Config.Image, err)
 		return DockerResult{
-			Error: err,
+			Error: fmt.Errorf("create container: %w", err),
 		}
 	}
 
-	err = d.Client.ContainerStart(ctx, resp.ID, types.ContainerStartOptions{})
-	if err != nil {
-		log.Printf("Error starting container using %s: %v\n", resp.ID, err)
-		return DockerResult{
-			Error: err,
-		}
-	}
-
-	d.Config.Runtime.ContainerID = resp.ID
-	out, err := cli.ContainerLogs(
+	// Start container.
+	_, err = d.Client.ContainerStart(
 		ctx,
-		resp.ID,
-		types.ContainerLogsOptions{ShowStdOut: true, ShowStdErr: true},
+		created.ID,
+		dockerclient.ContainerStartOptions{},
 	)
 	if err != nil {
-		log.Printf("Error getting logs for container %s: %v\n", resp.ID, err)
 		return DockerResult{
-			Error: err,
+			Error:       fmt.Errorf("start container %s: %w", created.ID, err),
+			ContainerId: created.ID,
+			Action:      "start",
 		}
 	}
 
-	stdcopy.StdCopy(os.Stdout, os.Stderr, out)
 	return DockerResult{
-		ContainerId: resp.ID,
+		ContainerId: created.ID,
 		Action:      "start",
 		Result:      "success",
 	}
 }
 
-func (d *Docker) Stop(id string) DockerResult {
-	log.Printf("Attempting to stop container %v", id)
-	ctx := context.Background()
-	err := d.Client.ContainerStop(ctx, id, nil)
+// Logs retrieves and copies the container's logs.
+func (d *Docker) Logs(ctx context.Context, id string) error {
+	out, err := d.Client.ContainerLogs(
+		ctx,
+		id,
+		dockerclient.ContainerLogsOptions{
+			ShowStdout: true,
+			ShowStderr: true,
+			Follow:     false,
+		},
+	)
 	if err != nil {
-		log.Printf("Error stopping container %s: %v\n", id, err)
+		return fmt.Errorf("get container logs: %w", err)
+	}
+	defer out.Close()
+
+	_, err = stdcopy.StdCopy(os.Stdout, os.Stderr, out)
+	if err != nil {
+		return fmt.Errorf("copy container logs: %w", err)
+	}
+
+	return nil
+}
+
+// Stop stops a container without removing it.
+func (d *Docker) Stop(ctx context.Context, id string) DockerResult {
+	_, err := d.Client.ContainerStop(
+		ctx,
+		id,
+		dockerclient.ContainerStopOptions{},
+	)
+	if err != nil {
 		return DockerResult{
-			Error: err,
+			Error:  fmt.Errorf("stop container %s: %w", id, err),
+			Action: "stop",
 		}
 	}
 
-	err := d.Client.ContainerRemove(ctx, id, types.ContainerRemoveOptions{
-		RemoveVolume: true,
-		RemoveLinks:  false,
-		Force:        false,
-	})
+	return DockerResult{
+		ContainerId: id,
+		Action:      "stop",
+		Result:      "success",
+	}
+}
+
+// Remove removes a stopped container.
+func (d *Docker) Remove(ctx context.Context, id string) DockerResult {
+	_, err := d.Client.ContainerRemove(
+		ctx,
+		id,
+		dockerclient.ContainerRemoveOptions{
+			RemoveVolumes: true,
+			Force:         false,
+		},
+	)
 	if err != nil {
-		log.Printf("Error removing container %s: %v\n", id, err)
 		return DockerResult{
-			Error: err,
+			Error:  fmt.Errorf("remove container %s: %w", id, err),
+			Action: "remove",
 		}
 	}
+
 	return DockerResult{
-		Action: "stop",
-		Result: "success",
-		Error:  nil,
+		ContainerId: id,
+		Action:      "remove",
+		Result:      "success",
 	}
 }
