@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "3.2 API of docker.md",
+                "file": "4 Workers.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "3.2 API of docker"
+              "title": "4 Workers"
             }
           }
         ]
@@ -190,8 +190,9 @@
   },
   "active": "204ed2e950caa469",
   "lastOpenFiles": [
-    "3.3 Task configuration.md",
     "3.4 Starting and stopping tasks.md",
+    "4 Workers.md",
+    "3.3 Task configuration.md",
     "3.2 API of docker.md",
     "3.1 Docker Starting, stopping and inspecting containers from cmd.md",
     "3 Hanging some flesh on the taskskeleton.md",
