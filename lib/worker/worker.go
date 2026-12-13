@@ -1,6 +1,7 @@
 package worker
 
 import (
+	"context"
 	"cube/task"
 	"errors"
 	"fmt"
@@ -26,7 +27,7 @@ func (w *Worker) CollectStats() {
 	fmt.Println("I collected stats")
 }
 
-func (w *Worker) RunTask() {
+func (w *Worker) RunTask() task.DockerResult {
 	/// fmt.Println("I run task")
 	t := w.Queue.Dequeue()
 	if t == nil {
@@ -61,12 +62,13 @@ func (w *Worker) RunTask() {
 	return result
 }
 
-func (w *Worker) StartTask(t task.Task) {
+func (w *Worker) StartTask(t task.Task) task.DockerResult {
 	// fmt.Println("I start task")
 	t.StartTime = time.Now().UTC()
-	config = task.NewConfig(&t)
+	config := task.NewConfig(&t)
 	d := task.NewDocker(config)
-	result := d.Run()
+	defer d.Client.Close()
+	result := d.Run(context.Background())
 	if result.Error != nil {
 		log.Printf("Err running task %v: %v\n", t.ID, result.Error)
 		t.State = task.Failed
@@ -80,19 +82,25 @@ func (w *Worker) StartTask(t task.Task) {
 	return result
 }
 
-func (w *Worker) StopTask(t task.Task) {
+func (w *Worker) StopTask(t task.Task) task.DockerResult {
 	// fmt.Println("I stop task")
-	config = task.NewConfig(&t)
+	config := task.NewConfig(&t)
 	d := task.NewDocker(config)
+	defer d.Client.Close()
 
-	result := d.Stop(t.ContainerId)
-	if result.Error != nil {
-		log.Printf("Error stopping contianer %v: %v\n", t.ContainerID, result.Error)
+	stopResult := d.Stop(context.Background(), t.ContainerID)
+	if stopResult.Error != nil {
+		log.Printf("Error stopping contianer %v: %v\n", t.ContainerID, stopResult.Error)
 	}
+	removeResult := d.Remove(context.Background(), t.ContainerID)
+	if removeResult.Error != nil {
+		log.Printf("Error removing contianer %v: %v\n", t.ContainerID, removeResult.Error)
+	}
+
 	t.FinishTime = time.Now().UTC()
 	t.State = task.Completed
 	w.Db[t.ID] = &t
 	log.Printf("Stopped and removed container %v for task %v\n", t.ContainerID, t.ID)
 
-	return result
+	return removeResult
 }
