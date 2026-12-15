@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"runtime"
 	"time"
 
 	"github.com/golang-collections/collections/queue"
@@ -18,18 +19,32 @@ type Worker struct {
 	Db        map[uuid.UUID]*task.Task
 	TaskCount int
 	Stats     *Stats
+	MacStats  *MacStats
 }
 
 func (w *Worker) AddTask(t task.Task) {
 	w.Queue.Enqueue(t)
 }
 
+// TODO: can be more sophistctd via interface usage
 func (w *Worker) CollectStats() {
 	fmt.Println("I collected stats")
 	for {
 		log.Println("Collectings stats")
-		w.Stats = GetStats()
-		w.Stats.TaskCount = w.TaskCount
+
+		switch runtime.GOOS {
+		case "darwin":
+			fmt.Println("macOS")
+			w.MacStats = GetMacStats()
+			w.MacStats.TaskCount = w.TaskCount
+		case "linux":
+			fmt.Println("Linux")
+			w.Stats = GetStats()
+			w.Stats.TaskCount = w.TaskCount
+		default:
+			fmt.Printf("Other OS: %s\n", runtime.GOOS)
+		}
+
 		time.Sleep(15 * time.Second)
 	}
 }
