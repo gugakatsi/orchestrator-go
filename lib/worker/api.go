@@ -76,6 +76,12 @@ func (api *Api) StopTaskHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(204)
 }
 
+func (api *Api) GetStatsHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-type", "application/json")
+	w.WriteHeader(200)
+	json.NewEncoder(w).Encode(api.Worker.Stats)
+}
+
 func (api *Api) initRouter() {
 	api.Router = chi.NewRouter()
 	api.Router.Route("/tasks", func(r chi.Router) {
@@ -84,6 +90,9 @@ func (api *Api) initRouter() {
 		r.Route("/{taskID}", func(r chi.Router) {
 			r.Delete("/", api.StopTaskHandler)
 		})
+	})
+	api.Router.Route("/stats", func(r chi.Router) {
+		r.Get("/", api.GetStatsHandler)
 	})
 }
 

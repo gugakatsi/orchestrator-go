@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "5.1 Overview of the worker API.md",
+                "file": "6.3 Collecting metrics with goprocinfo.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "5.1 Overview of the worker API"
+              "title": "6.3 Collecting metrics with goprocinfo"
             }
           }
         ]
@@ -190,8 +190,12 @@
   },
   "active": "204ed2e950caa469",
   "lastOpenFiles": [
-    "5 API for the worker.md",
+    "6.2 Metrics available from the proc filesystem.md",
+    "6.3 Collecting metrics with goprocinfo.md",
+    "6.1 What metrics should we collect?6.1.md",
+    "6 Metrics.md",
     "5.1 Overview of the worker API.md",
+    "5 API for the worker.md",
     "4 Workers.md",
     "3.4 Starting and stopping tasks.md",
     "3.3 Task configuration.md",
