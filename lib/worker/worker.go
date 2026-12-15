@@ -27,6 +27,14 @@ func (w *Worker) CollectStats() {
 	fmt.Println("I collected stats")
 }
 
+func (w *Worker) GetTasks() []*task.Task {
+	tasks := []*task.Task{}
+	for _, t := range w.Db {
+		tasks = append(tasks, t)
+	}
+	return tasks
+}
+
 func (w *Worker) RunTask() task.DockerResult {
 	/// fmt.Println("I run task")
 	t := w.Queue.Dequeue()
