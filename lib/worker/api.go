@@ -79,7 +79,7 @@ func (api *Api) StopTaskHandler(w http.ResponseWriter, r *http.Request) {
 func (api *Api) GetStatsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-type", "application/json")
 	w.WriteHeader(200)
-	json.NewEncoder(w).Encode(api.Worker.Stats)
+	json.NewEncoder(w).Encode(api.Worker.MacStats)
 }
 
 func (api *Api) initRouter() {
