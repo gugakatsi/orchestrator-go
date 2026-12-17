@@ -57,7 +57,7 @@ func (w *Worker) GetTasks() []*task.Task {
 	return tasks
 }
 
-func (w *Worker) RunTask() task.DockerResult {
+func (w *Worker) runTask() task.DockerResult {
 	/// fmt.Println("I run task")
 	t := w.Queue.Dequeue()
 	if t == nil {
@@ -133,4 +133,19 @@ func (w *Worker) StopTask(t task.Task) task.DockerResult {
 	log.Printf("Stopped and removed container %v for task %v\n", t.ContainerID, t.ID)
 
 	return removeResult
+}
+
+func (w *Worker) RunTasks() {
+	for {
+		if w.Queue.Len() != 0 {
+			result := w.runTask()
+			if result.Error != nil {
+				log.Printf("Error running task: %v\n", result.Error)
+			}
+		} else {
+			log.Printf("No tasks to processed currently.\n")
+		}
+		log.Println("Sleeping for 10 secs")
+		time.Sleep(10 * time.Second)
+	}
 }

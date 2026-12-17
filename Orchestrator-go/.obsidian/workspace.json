@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "8 An API for the manager.md",
+                "file": "8.2 Routes.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "8 An API for the manager"
+              "title": "8.2 Routes"
             }
           }
         ]
@@ -190,8 +190,9 @@
   },
   "active": "204ed2e950caa469",
   "lastOpenFiles": [
-    "7.3 Implementing the manager’smethods.md",
     "8 An API for the manager.md",
+    "8.2 Routes.md",
+    "7.3 Implementing the manager’smethods.md",
     "7.1.1 The components that make up themanager.md",
     "7.1 The Cube Manager.md",
     "7 Manager.md",
@@ -214,7 +215,6 @@
     "2.2 The worker skeleton.md",
     "2.1 The task skeleton.md",
     "1.9.1 Distributed computing.md",
-    "1.6 Meet Cube.md",
-    "1.5 The components of anorchestration system.md"
+    "1.6 Meet Cube.md"
   ]
 }
