@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "8.2 Routes.md",
+                "file": "9.3.3 Recovering from task-level failures.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "8.2 Routes"
+              "title": "9.3.3 Recovering from task-level failures"
             }
           }
         ]
@@ -190,8 +190,10 @@
   },
   "active": "204ed2e950caa469",
   "lastOpenFiles": [
-    "8 An API for the manager.md",
+    "9 What could possibly go wrong?.md",
+    "9.3.3 Recovering from task-level failures.md",
     "8.2 Routes.md",
+    "8 An API for the manager.md",
     "7.3 Implementing the manager’smethods.md",
     "7.1.1 The components that make up themanager.md",
     "7.1 The Cube Manager.md",
@@ -213,8 +215,6 @@
     "2.4 The scheduler skeleton.md",
     "2.3 The manager skeleton.md",
     "2.2 The worker skeleton.md",
-    "2.1 The task skeleton.md",
-    "1.9.1 Distributed computing.md",
-    "1.6 Meet Cube.md"
+    "2.1 The task skeleton.md"
   ]
 }
