@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/docker/go-connections/nat"
 	"github.com/golang-collections/collections/queue"
 	"github.com/google/uuid"
+	"github.com/moby/moby/api/types/network"
 )
 
 type ErrResponse struct {
@@ -98,10 +98,13 @@ func (m *Manager) doHealthChecks() {
 	}
 }
 
-func getHostPort(ports nat.PortMap) *string {
-	for k, _ := range ports {
-		return &ports[k][0].HostPort
+func getHostPort(ports network.PortMap) *string {
+	for _, bindings := range ports {
+		if len(bindings) > 0 {
+			return &bindings[0].HostPort
+		}
 	}
+
 	return nil
 }
 

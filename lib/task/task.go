@@ -60,6 +60,7 @@ type Task struct {
 	Disk          int64
 	ExposedPorts  network.PortSet
 	PortBindings  map[string]string
+	HostPorts     network.PortMap
 	RestartPolicy string
 	StartTime     time.Time
 	FinishTime    time.Time
@@ -92,19 +93,27 @@ type Config struct {
 
 type DockerInspectResponse struct {
 	Error     error
-	Container *types.ContainerJSON
+	Container *container.InspectResponse
 }
 
 func (d *Docker) Inspect(containerID string) DockerInspectResponse {
-	dc, _ := client.New(context.Background())
 	ctx := context.Background()
-	resp, err := dc.ContainerInspect(ctx, containerID)
+
+	resp, err := d.Client.ContainerInspect(
+		ctx,
+		containerID,
+		dockerclient.ContainerInspectOptions{},
+	)
+
 	if err != nil {
-		log.Printf("Error inspecting container %s\n", err)
+		log.Printf("Error inspecting container %s: %v", containerID, err)
+
 		return DockerInspectResponse{Error: err}
 	}
 
-	return DockerInspectResponse{Container: &resp}
+	return DockerInspectResponse{
+		Container: &resp.Container,
+	}
 }
 
 type Docker struct {
