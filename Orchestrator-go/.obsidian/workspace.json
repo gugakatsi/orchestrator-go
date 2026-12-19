@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "9.3.3 Recovering from task-level failures.md",
+                "file": "10.3 Scheduler interface.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "9.3.3 Recovering from task-level failures"
+              "title": "10.3 Scheduler interface"
             }
           }
         ]
@@ -190,8 +190,10 @@
   },
   "active": "204ed2e950caa469",
   "lastOpenFiles": [
-    "9 What could possibly go wrong?.md",
+    "10 Implementing a more sophisticatedscheduler.md",
+    "10.3 Scheduler interface.md",
     "9.3.3 Recovering from task-level failures.md",
+    "9 What could possibly go wrong?.md",
     "8.2 Routes.md",
     "8 An API for the manager.md",
     "7.3 Implementing the manager’smethods.md",
@@ -213,8 +215,6 @@
     "2.6 Taking our skeletons for a spin.md",
     "2.5 Other skeletons.md",
     "2.4 The scheduler skeleton.md",
-    "2.3 The manager skeleton.md",
-    "2.2 The worker skeleton.md",
-    "2.1 The task skeleton.md"
+    "2.3 The manager skeleton.md"
   ]
 }
