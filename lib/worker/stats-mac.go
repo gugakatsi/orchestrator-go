@@ -77,29 +77,54 @@ func (s *MacStats) CpuUsage() float64 {
 }
 
 func (s *MacStats) MemToTotalKb() uint64 {
+	if s == nil || s.MemStats == nil {
+		return 0
+	}
+
 	return s.MemStats.Total / 1024
 }
 
 func (s *MacStats) MemAvKb() uint64 {
+	if s == nil || s.MemStats == nil {
+		return 0
+	}
+
 	return s.MemStats.Available / 1024
 }
 
 func (s *MacStats) MemUsedKb() uint64 {
+	if s == nil || s.MemStats == nil {
+		return 0
+	}
+
 	return s.MemStats.Used / 1024
 }
 
 func (s *MacStats) MemUsedPercent() float64 {
+	if s == nil || s.MemStats == nil {
+		return 0
+	}
+
 	return s.MemStats.UsedPercent
 }
 
 func (s *MacStats) DiskTotal() uint64 {
+	if s == nil || s.DiskStats == nil {
+		return 0
+	}
 	return s.DiskStats.Total
 }
 
 func (s *MacStats) DiskFree() uint64 {
+	if s == nil || s.DiskStats == nil {
+		return 0
+	}
 	return s.DiskStats.Free
 }
 
 func (s *MacStats) DiskUsed() uint64 {
+	if s == nil || s.DiskStats == nil {
+		return 0
+	}
 	return s.DiskStats.Used
 }
