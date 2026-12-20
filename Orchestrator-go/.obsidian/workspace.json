@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "10.8 The E-PVM scheduler.md",
+                "file": "10.9 Reworking node.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "10.8 The E-PVM scheduler"
+              "title": "10.9 Reworking node"
             }
           }
         ]
@@ -190,8 +190,9 @@
   },
   "active": "204ed2e950caa469",
   "lastOpenFiles": [
-    "10.3 Scheduler interface.md",
     "10.8 The E-PVM scheduler.md",
+    "10.9 Reworking node.md",
+    "10.3 Scheduler interface.md",
     "10 Implementing a more sophisticatedscheduler.md",
     "9.3.3 Recovering from task-level failures.md",
     "9 What could possibly go wrong?.md",
@@ -214,7 +215,6 @@
     "3.1 Docker Starting, stopping and inspecting containers from cmd.md",
     "3 Hanging some flesh on the taskskeleton.md",
     "2.6 Taking our skeletons for a spin.md",
-    "2.5 Other skeletons.md",
-    "2.4 The scheduler skeleton.md"
+    "2.5 Other skeletons.md"
   ]
 }
