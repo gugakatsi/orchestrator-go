@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cube/node"
 	"cube/scheduler"
+	"cube/store"
 	"cube/task"
 	"cube/worker"
 	"encoding/json"
@@ -26,8 +27,8 @@ type ErrResponse struct {
 
 type Manager struct {
 	Pending       queue.Queue
-	TaskDb        map[uuid.UUID]*task.Task
-	EventDb       map[uuid.UUID]*task.TaskEvent
+	TaskDb        store.Store
+	EventDb       store.Store
 	Workers       []string
 	WorkerTaskMap map[string][]uuid.UUID
 	TaskWorkerMap map[uuid.UUID]string
@@ -37,9 +38,7 @@ type Manager struct {
 	Scheduler   scheduler.Scheduler
 }
 
-func New(workers []string, schedulerType string) *Manager {
-	taskDb := make(map[uuid.UUID]*task.Task)
-	eventDb := make(map[uuid.UUID]*task.TaskEvent)
+func New(workers []string, schedulerType string, dbType string) *Manager {
 	workerTaskMap := make(map[string][]uuid.UUID)
 	taskWorkerMap := make(map[uuid.UUID]string)
 	for worker := range workers {
@@ -55,6 +54,15 @@ func New(workers []string, schedulerType string) *Manager {
 		nodes = append(nodes, n)
 	}
 
+	m := Manager{
+		Pending:       *queue.New(),
+		Workers:       workers,
+		WorkerTaskMap: workerTaskMap,
+		TaskWorkerMap: taskWorkerMap,
+		WorkerNodes:   nodes,
+	}
+
+	// Assign scheduler by its type
 	var s scheduler.Scheduler
 	switch schedulerType {
 	case "roundrobin":
@@ -64,17 +72,20 @@ func New(workers []string, schedulerType string) *Manager {
 	default:
 		s = &scheduler.RoundRobin{Name: "roundrobin"}
 	}
+	m.Scheduler = s
 
-	return &Manager{
-		Pending:       *queue.New(),
-		Workers:       workers,
-		TaskDb:        taskDb,
-		EventDb:       eventDb,
-		WorkerTaskMap: workerTaskMap,
-		TaskWorkerMap: taskWorkerMap,
-		WorkerNodes:   nodes,
-		Scheduler:     s,
+	/// Assign Db by its type
+	var ts store.Store
+	var es store.Store
+	switch dbType {
+	case "memory":
+		ts = store.NewInMemoryTaskStore()
+		es = store.NewInMemoryTaskEventStore()
 	}
+	m.TaskDb = ts
+	m.EventDb = es
+
+	return &m
 }
 
 func (m *Manager) DoHealthChecks() {
@@ -164,11 +175,12 @@ func getHostPort(ports network.PortMap) *string {
 }
 
 func (m *Manager) GetTasks() []*task.Task {
-	tasks := []*task.Task{}
-	for _, t := range m.TaskDb {
-		tasks = append(tasks, t)
+	taskList, err := m.TaskDb.List()
+	if err != nil {
+		log.Printf("error getting lsit of tasks %v\n", err)
+		return nil
 	}
-	return tasks
+	return taskList.([]*task.Task)
 }
 
 func (m *Manager) AddTask(te task.TaskEvent) {
@@ -234,19 +246,27 @@ func (m *Manager) updateTasks() {
 		for _, t := range tasks {
 			log.Printf("Attempting to update task %v\n", t.ID)
 
-			_, ok := m.TaskDb[t.ID]
-			if !ok {
+			result, err := m.TaskDb.Get(t.ID.String())
+			if err != nil {
 				log.Printf("Task with ID %s not found\n", t.ID)
-				return
+				continue
+			}
+			taskPersisted, ok := result.(*task.Task)
+			if !ok {
+				log.Printf("cannot convert %v to task.Task type\n", result)
+				continue
 			}
 
-			if m.TaskDb[t.ID].State != t.State {
-				m.TaskDb[t.ID].State = t.State
+			if taskPersisted.State != t.State {
+				taskPersisted.State = t.State
 			}
 
-			m.TaskDb[t.ID].StartTime = t.StartTime
-			m.TaskDb[t.ID].FinishTime = t.FinishTime
-			m.TaskDb[t.ID].ContainerID = t.ContainerID
+			taskPersisted.StartTime = t.StartTime
+			taskPersisted.FinishTime = t.FinishTime
+			taskPersisted.ContainerID = t.ContainerID
+			taskPersisted.HostPorts = t.HostPorts
+
+			m.TaskDb.Put(taskPersisted.ID.String(), taskPersisted)
 		}
 	}
 }
@@ -256,7 +276,7 @@ func (m *Manager) restartTask(t *task.Task) {
 	t.State = task.Scheduled
 	t.RestartCount++
 
-	m.TaskDb[t.ID] = t
+	m.TaskDb.Put(t.ID.String(), t)
 
 	te := task.TaskEvent{
 		ID:        uuid.New(),
@@ -309,7 +329,16 @@ func (m *Manager) SendWork() {
 
 		taskWorker, ok := m.TaskWorkerMap[te.Task.ID]
 		if ok {
-			persistedTask := m.TaskDb[te.Task.ID]
+			result, err := m.TaskDb.Get(te.Task.ID.String())
+			if err != nil {
+				log.Printf("unable to schedule task: %s\n", err)
+				return
+			}
+			persistedTask, ok := result.(*task.Task)
+			if !ok {
+				log.Printf("unable to convert task to task.Task type\n")
+				return
+			}
 			if te.State == task.Completed && task.ValidStateTransition(persistedTask.State, te.State) {
 				m.stopTask(taskWorker, te.Task.ID.String())
 				return
@@ -324,12 +353,12 @@ func (m *Manager) SendWork() {
 			log.Printf("error selecting worker for task %s: %v\n", t.ID, err)
 		}
 
-		m.EventDb[te.ID] = &te
+		m.EventDb.Put(te.ID.String(), &te)
 		m.WorkerTaskMap[w.Name] = append(m.WorkerTaskMap[w.Name], te.Task.ID)
 		m.TaskWorkerMap[t.ID] = w.Name
 
 		t.State = task.Scheduled
-		m.TaskDb[t.ID] = &t
+		m.TaskDb.Put(t.ID.String(), &t)
 
 		data, err := json.Marshal(te)
 		if err != nil {
