@@ -10,8 +10,8 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/golang-collections/collections/queue"
@@ -88,24 +88,53 @@ func (m *Manager) DoHealthChecks() {
 }
 
 func (m *Manager) checkTaskHealth(t task.Task) error {
-	log.Printf("Calling health check for task %s: %s\n", t.ID, t.HealthCheck)
-	w := m.TaskWorkerMap[t.ID]
-	hostPort := getHostPort(t.HostPorts) // FIXME
-	worker := strings.Split(w, ":")
-	url := fmt.Sprintf("http://%s:%s%s", worker[0], *hostPort, t.HealthCheck)
-	log.Printf("Calling health check for task %s: %s\n", t.ID, url)
-	resp, err := http.Get(url)
+	w, ok := m.TaskWorkerMap[t.ID]
+	if !ok {
+		return fmt.Errorf("no worker assigned to task %s", t.ID)
+	}
+
+	hostPort := getHostPort(t.HostPorts)
+	if hostPort == nil || *hostPort == "" {
+		return fmt.Errorf("no host port assigned to task %s", t.ID)
+	}
+
+	host, _, err := net.SplitHostPort(w)
 	if err != nil {
-		msg := fmt.Sprintf("Error connecting to health check %s", url)
-		log.Println(msg)
-		return errors.New(msg)
+		return fmt.Errorf("invalid worker address %s: %w", w, err)
 	}
+
+	url := fmt.Sprintf(
+		"http://%s%s",
+		net.JoinHostPort(host, *hostPort),
+		t.HealthCheck,
+	)
+
+	log.Printf("Calling health check for task %s: %s", t.ID, url)
+
+	client := &http.Client{
+		Timeout: 5 * time.Second,
+	}
+
+	resp, err := client.Get(url)
+	if err != nil {
+		return fmt.Errorf("error connecting to health check %s: %w", url, err)
+	}
+	defer resp.Body.Close()
+
 	if resp.StatusCode != http.StatusOK {
-		msg := fmt.Sprintf("Error health check for task %s did not return 200\n", t.ID)
-		log.Println(msg)
-		return errors.New(msg)
+		return fmt.Errorf(
+			"health check for task %s returned %d, expected 200",
+			t.ID,
+			resp.StatusCode,
+		)
 	}
-	log.Printf("Task %s health check response: %v\n", t.ID, resp.StatusCode)
+
+	log.Printf(
+		"Task %s health check response: %d",
+		t.ID,
+		resp.StatusCode,
+	)
+
 	return nil
 }
 
