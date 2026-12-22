@@ -27,7 +27,7 @@ func (i *InMemoryTaskStore) Put(key string, value interface{}) error {
 func (i *InMemoryTaskStore) Get(key string) (interface{}, error) {
 	t, ok := i.Db[key]
 	if !ok {
-		return nil, fmt.Errorf("task with keys %s does not exist", key)
+		return nil, fmt.Errorf("task with key %s does not exist", key)
 	}
 
 	return t, nil

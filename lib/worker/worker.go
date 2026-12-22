@@ -4,7 +4,6 @@ import (
 	"context"
 	"cube/store"
 	"cube/task"
-	"errors"
 	"fmt"
 	"log"
 	"runtime"
@@ -79,61 +78,77 @@ func (w *Worker) GetTasks() []*task.Task {
 }
 
 func (w *Worker) runTask() task.DockerResult {
-	/// fmt.Println("I run task")
 	t := w.Queue.Dequeue()
 	if t == nil {
 		log.Println("No tasks in queue")
+		return task.DockerResult{}
+	}
+
+	taskQueued, ok := t.(task.Task)
+	if !ok {
 		return task.DockerResult{
-			Error: nil,
+			Error: fmt.Errorf("unexpected queued task type: %T", t),
 		}
 	}
 
-	taskQueued := t.(task.Task)
+	id := taskQueued.ID.String()
 
-	persisted, err := w.Db.Get(taskQueued.ID.String())
-	if err != nil {
-		fmt.Printf("Error getting taskPersist %s\n", taskQueued.ID.String())
-		return task.DockerResult{
-			Error: err,
-		}
-	}
+	persisted, err := w.Db.Get(id)
+	_ = err
+	// if err != nil {
+	// 	return task.DockerResult{
+	// 		Error: fmt.Errorf("getting task %s: %w", id, err),
+	// 	}
+	// }
 
 	var taskPersisted *task.Task
 
-	if taskPersisted == nil {
+	if persisted == nil {
 		taskPersisted = &taskQueued
-		err = w.Db.Put(taskQueued.ID.String(), &taskQueued)
-		if err != nil {
-			fmt.Printf("Error updating task %s in db, %v", taskQueued.ID.String(), err)
+
+		if err := w.Db.Put(id, taskPersisted); err != nil {
 			return task.DockerResult{
-				Error: err,
+				Error: fmt.Errorf("persisting task %s: %w", id, err),
 			}
 		}
 	} else {
-		var ok bool
 		taskPersisted, ok = persisted.(*task.Task)
-		if !ok {
+
+		if !ok || taskPersisted == nil {
 			return task.DockerResult{
-				Error: fmt.Errorf("unexpected task type: %T", persisted),
+				Error: fmt.Errorf("invalid persisted task: %T", persisted),
 			}
 		}
 	}
 
-	var result task.DockerResult
-	if task.ValidStateTransition(taskPersisted.State, taskQueued.State) {
-		switch taskQueued.State {
-		case task.Scheduled:
-			result = w.StartTask(taskQueued)
-		case task.Completed:
-			result = w.StopTask(taskQueued)
-		default:
-			result.Error = errors.New("We should not be here")
+	if !task.ValidStateTransition(
+		taskPersisted.State,
+		taskQueued.State,
+	) {
+		return task.DockerResult{
+			Error: fmt.Errorf(
+				"invalid state transition from %v to %v",
+				taskPersisted.State,
+				taskQueued.State,
+			),
 		}
-	} else {
-		err := fmt.Errorf("Invalid state transition from %v to %v", taskPersisted.State, taskQueued.State)
-		result.Error = err
 	}
-	return result
+
+	switch taskQueued.State {
+	case task.Scheduled:
+		return w.StartTask(taskQueued)
+
+	case task.Completed:
+		return w.StopTask(taskQueued)
+
+	default:
+		return task.DockerResult{
+			Error: fmt.Errorf(
+				"unsupported task state: %v",
+				taskQueued.State,
+			),
+		}
+	}
 }
 
 func (w *Worker) StartTask(t task.Task) task.DockerResult {

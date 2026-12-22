@@ -61,18 +61,18 @@ func (api *Api) StopTaskHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	tID, _ := uuid.Parse(taskID)
-	_, ok := api.Worker.Db[tID]
-	if !ok {
+	taskToStop, err := api.Worker.Db.Get(tID.String())
+	if err != nil {
 		log.Printf("No task with ID %v\n", tID)
 		w.WriteHeader(404)
 	}
 
-	taskToStop := api.Worker.Db[tID]
-	taskCopy := *taskToStop
+	taskTcopy := taskToStop.(*task.Task)
+	taskCopy := *taskTcopy
 	taskCopy.State = task.Completed
 	api.Worker.AddTask(taskCopy)
 
-	log.Printf("Added task %v to stop container %v\n", taskToStop.ID, taskToStop.ContainerID)
+	log.Printf("Added task %v to stop container %v\n", taskTcopy.ID, taskTcopy.ContainerID)
 	w.WriteHeader(204)
 }
 

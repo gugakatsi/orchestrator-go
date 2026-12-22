@@ -2,14 +2,10 @@ package main
 
 import (
 	"cube/manager"
-	"cube/task"
 	"cube/worker"
 	"fmt"
 	"os"
 	"strconv"
-
-	"github.com/golang-collections/collections/queue"
-	"github.com/google/uuid"
 )
 
 func main() {
@@ -21,23 +17,13 @@ func main() {
 
 	fmt.Println("Starting Cube worker")
 
-	w1 := worker.Worker{
-		Queue: *queue.New(),
-		Db:    make(map[uuid.UUID]*task.Task),
-	}
-	wapi1 := worker.Api{Address: whost, Port: wport, Worker: &w1}
+	w1 := worker.New("worker-1", "memory")
+	w2 := worker.New("worker-2", "memory")
+	w3 := worker.New("worker-3", "memory")
 
-	w2 := worker.Worker{
-		Queue: *queue.New(),
-		Db:    make(map[uuid.UUID]*task.Task),
-	}
-	wapi2 := worker.Api{Address: whost, Port: wport + 1, Worker: &w2}
-
-	w3 := worker.Worker{
-		Queue: *queue.New(),
-		Db:    make(map[uuid.UUID]*task.Task),
-	}
-	wapi3 := worker.Api{Address: whost, Port: wport + 2, Worker: &w3}
+	wapi1 := worker.Api{Address: whost, Port: wport, Worker: w1}
+	wapi2 := worker.Api{Address: whost, Port: wport + 1, Worker: w2}
+	wapi3 := worker.Api{Address: whost, Port: wport + 2, Worker: w3}
 
 	go w1.RunTasks()
 	go w1.UpdateTasks()
@@ -59,7 +45,7 @@ func main() {
 		fmt.Sprintf("%s:%d", whost, wport+2),
 	}
 	//m := manager.New(workers, "roundrobin")
-	m := manager.New(workers, "epvm")
+	m := manager.New(workers, "epvm", "memory")
 	mapi := manager.Api{Address: mhost, Port: mport, Manager: m}
 
 	go m.ProcessTasks()
