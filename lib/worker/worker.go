@@ -30,6 +30,9 @@ func New(name string, taskDbType string) *Worker {
 	switch taskDbType {
 	case "memory":
 		s = store.NewInMemoryTaskStore()
+	case "persistent":
+		filename := fmt.Sprintf("%s_tasks.db", name)
+		s, _ = store.NewTaskStore(filename, 0600, "tasks")
 	}
 	w.Db = s
 	return &w

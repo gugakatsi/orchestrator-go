@@ -81,6 +81,9 @@ func New(workers []string, schedulerType string, dbType string) *Manager {
 	case "memory":
 		ts = store.NewInMemoryTaskStore()
 		es = store.NewInMemoryTaskEventStore()
+	case "persistent":
+		ts, _ = store.NewTaskStore("tasks.db", 0600, "tasks")
+		es, _ = store.NewEventStore("events.db", 0600, "events")
 	}
 	m.TaskDb = ts
 	m.EventDb = es
