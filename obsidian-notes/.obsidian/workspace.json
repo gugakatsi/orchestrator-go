@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "12. CLI.md",
+                "file": "NEXt.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "12. CLI"
+              "title": "NEXt"
             }
           }
         ]
@@ -190,8 +190,9 @@
   },
   "active": "32afc0d08903b594",
   "lastOpenFiles": [
-    "11  Implementing persistent storage fortasks.md",
     "12. CLI.md",
+    "NEXt.md",
+    "11  Implementing persistent storage fortasks.md",
     "10.9 Reworking node.md",
     "10.8 The E-PVM scheduler.md",
     "10.3 Scheduler interface.md",
@@ -214,7 +215,6 @@
     "3.4 Starting and stopping tasks.md",
     "3.3 Task configuration.md",
     "3.2 API of docker.md",
-    "3.1 Docker Starting, stopping and inspecting containers from cmd.md",
-    "3 Hanging some flesh on the taskskeleton.md"
+    "3.1 Docker Starting, stopping and inspecting containers from cmd.md"
   ]
 }
